@@ -56,7 +56,7 @@ def rule(y, wdt=2, color=INK, x0=M, x1=W - M):
 # ---------------------------------------------------------------- masthead
 d.text((W // 2, 8), "THE WORLD TODAY", font=F(SERIF, 46), fill=INK, anchor="ma")
 d.text((W // 2, 60),
-       "THURSDAY, 26 NOVEMBER 2026   •   35 DATED STORIES   •   10 REGIONS   •   13 DRAWN",
+       "THURSDAY, 26 NOVEMBER 2026   •   28 DATED STORIES   •   10 REGIONS   •   13 DRAWN",
        font=F(SANS_B, 12), fill=GREY, anchor="ma")
 rule(80, 2)
 rule(84, 1)
@@ -276,19 +276,13 @@ strip = ("Russia's own data: ~500,000 lost in Ukraine war (26 Nov)  •  North K
          "Sudan drone strikes kill 19 civilians (25 Nov)  •  Egypt hails Suez Canal "
          "revenue recovery (26 Nov)  •  Biovac to scale up vaccines with EU loan "
          "(26 Nov)  •  El Salvador lines up $860m for year-end bills (26 Nov)  •  "
-         "Xi's graft probe shakes a Shanghai rising star (26 Nov)  •  France seeks "
-         "independence in critical minerals (26 Nov)  •  Australia, Solomon Islands "
-         "sign security pact (26 Nov)  •  Ethiopia pushes healthcare independence "
-         "(26 Nov)  •  US Army hails Iowa explosives blast a success (26 Nov)  •  "
-         "Israeli judges urge dropping gravest Netanyahu charges (26 Nov)  •  "
-         "Emirates tops global airline rankings (26 Nov)  •  Mumbai marks 18 years "
-         "since 26/11 attacks (26 Nov)")
+         "Xi's graft probe shakes a Shanghai rising star (26 Nov)")
 sy = 904
 d.text((M, sy), "ALSO TODAY — ALL DATED 25–26 NOV", font=F(SANS_B, 11), fill=RED)
 sy += 16
-for ln in wrap(strip, F(SANS, 10), W - 2 * M):
-    d.text((M, sy), ln, font=F(SANS, 10), fill=(52, 50, 46))
-    sy += 13
+for ln in wrap(strip, F(SANS, 11), W - 2 * M):
+    d.text((M, sy), ln, font=F(SANS, 11), fill=(30, 30, 28))
+    sy += 14
 
 d.text((W // 2, 1008),
        "Compiled from wire reports, 26 November 2026  •  All claims dated  •  Illustrations drawn for this front page",
