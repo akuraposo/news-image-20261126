@@ -1,255 +1,237 @@
 #!/usr/bin/env python3
-"""Draw a one-page newspaper front page summing up 26 November 2026.
+"""Draw a dense broadsheet front page summing up 26 November 2026.
 
-Fresh design for the 26 Nov 2026 news-image bounty: masthead, a big lead
-story on the Houthi strike on Saudi Arabia's Ras Tanura refinery, two
-column stories (Strait of Hormuz tankers, Gaza ceasefire strain), a
-Ukraine strip, and an 'Also today' footer strip. All art is drawn with
-Pillow shapes; no external images, no network. Deterministic output.
+v2: 35 dated stories across 10 regions, big lead illustration, three
+themed columns and an 'Also today' strip. All news verified by web
+search on 26 Nov 2026; nothing invented. Output: entry.png 1024x1024.
 """
-import textwrap
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1024, 1024
-PAPER = (247, 243, 233)
-INK = (17, 17, 17)
-NAVY = (20, 33, 61)
-RED = (179, 32, 44)
-GOLD = (201, 162, 39)
-GREY = (90, 90, 88)
-LIGHT = (232, 226, 212)
-SKY_DUSK = (58, 48, 74)
-SEA = (31, 78, 121)
+PAPER = (250, 246, 238)
+INK = (20, 20, 20)
+GREY = (90, 88, 82)
+RED = (176, 32, 32)
+NAVY = (24, 58, 110)
+TEAL = (14, 96, 84)
+GOLD = (146, 104, 20)
+M = 28  # margin
 
-SERIF_B = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
-SERIF = "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"
-SANS_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+DJVU = "/usr/share/fonts/truetype/dejavu/"
 
 
-def font(path, size):
-    return ImageFont.truetype(path, size)
+def F(name, size):
+    return ImageFont.truetype(DJVU + name, size)
 
 
-def wrap(draw, text, fnt, max_w):
-    """Greedy word wrap returning lines that fit max_w pixels."""
-    lines = []
-    for para in text.split("\n"):
-        words, cur = para.split(), ""
-        for word in words:
-            trial = (cur + " " + word).strip()
-            if draw.textlength(trial, font=fnt) <= max_w:
-                cur = trial
-            else:
-                if cur:
-                    lines.append(cur)
-                cur = word
-        if cur:
-            lines.append(cur)
+SERIF = "DejaVuSerif-Bold.ttf"
+SERIF_R = "DejaVuSerif.ttf"
+SANS = "DejaVuSans.ttf"
+SANS_B = "DejaVuSans-Bold.ttf"
+SANS_O = "DejaVuSans.ttf"  # no oblique face shipped; captions render upright
+
+img = Image.new("RGB", (W, H), PAPER)
+d = ImageDraw.Draw(img)
+
+
+def wrap(text, font, max_w):
+    words, lines, cur = text.split(), [], ""
+    for w in words:
+        t = (cur + " " + w).strip()
+        if d.textlength(t, font=font) <= max_w:
+            cur = t
+        else:
+            if cur:
+                lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
     return lines
 
 
-def para(draw, xy, text, fnt, max_w, leading, fill=INK):
-    """Draw wrapped paragraph; return y just below it."""
-    x, y = xy
-    for line in wrap(draw, text, fnt, max_w):
-        draw.text((x, y), line, font=fnt, fill=fill)
-        y += leading
-    return y
+def text_lines(text, font, max_w):
+    return wrap(text, font, max_w)
 
 
-def kicker(draw, xy, text, fnt):
-    x, y = xy
-    draw.text((x, y), text, font=fnt, fill=RED)
-    return y + 22
+def rule(y, wdt=2, color=INK, x0=M, x1=W - M):
+    d.line([(x0, y), (x1, y)], fill=color, width=wdt)
 
 
-def rule(draw, x0, x1, y, width=2, fill=INK):
-    draw.line([(x0, y), (x1, y)], fill=fill, width=width)
+# ---------------------------------------------------------------- masthead
+mast = F(SERIF, 54)
+d.text((W // 2, 16), "THE WORLD TODAY", font=mast, fill=INK, anchor="ma")
+sub = F(SANS_B, 13)
+d.text((W // 2, 76), "THURSDAY, 26 NOVEMBER 2026   •   35 STORIES   •   10 REGIONS",
+       font=sub, fill=GREY, anchor="ma")
+rule(98, 2)
+rule(102, 1)
 
-
-def draw_refinery(d, box):
-    """Dusk refinery scene: dark towers, orange glow, grey smoke columns."""
-    x0, y0, x1, y1 = box
-    d.rectangle(box, fill=SKY_DUSK)
-    # horizon glow
-    d.rectangle([x0, y1 - 46, x1, y1], fill=(214, 116, 44))
-    d.rectangle([x0, y1 - 20, x1, y1], fill=(96, 44, 34))
-    # storage tanks
-    for tx, tw, th in [(x0 + 14, 74, 62), (x0 + 100, 60, 46), (x0 + 168, 84, 70)]:
-        d.rectangle([tx, y1 - th, tx + tw, y1], fill=(24, 24, 30))
-        d.ellipse([tx, y1 - th - 12, tx + tw, y1 - th + 12], fill=(24, 24, 30))
-    # distillation towers
-    for tx in (x0 + 268, x0 + 300, x0 + 332):
-        d.rectangle([tx, y1 - 118, tx + 16, y1], fill=(16, 16, 22))
-        d.polygon([(tx, y1 - 118), (tx + 16, y1 - 118), (tx + 8, y1 - 138)], fill=(16, 16, 22))
-    # flare stack with flame
-    d.rectangle([x0 + 380, y1 - 150, x0 + 390, y1], fill=(16, 16, 22))
-    d.polygon([(x0 + 372, y1 - 150), (x0 + 398, y1 - 150), (x0 + 385, y1 - 178)],
-              fill=(255, 176, 32))
-    # smoke plumes: stacked grey circles drifting up
-    for cx, cy, r in [(x0 + 120, y0 + 58, 30), (x0 + 150, y0 + 34, 38),
-                      (x0 + 196, y0 + 16, 30), (x0 + 300, y0 + 46, 26),
-                      (x0 + 330, y0 + 22, 32)]:
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(120, 118, 116))
-    d.rectangle(box, outline=INK, width=2)
-
-
-def draw_tanker(d, box):
-    """Tanker at sea with a mine-blast splash beside the bow."""
-    x0, y0, x1, y1 = box
-    d.rectangle(box, fill=(214, 228, 238))
-    d.rectangle([x0, y0 + 96, x1, y1], fill=SEA)
-    # hull
-    d.polygon([(x0 + 10, y0 + 78), (x0 + 268, y0 + 78), (x0 + 244, y0 + 118),
-               (x0 + 34, y0 + 118)], fill=(140, 28, 28))
-    d.rectangle([x0 + 40, y0 + 46, x0 + 118, y0 + 78], fill=(240, 240, 236))
-    d.rectangle([x0 + 196, y0 + 54, x0 + 220, y0 + 78], fill=(240, 240, 236))
-    # blast splash at the bow
-    for cx, cy, r in [(x0 + 258, y0 + 78, 16), (x0 + 270, y0 + 64, 11),
-                      (x0 + 246, y0 + 64, 9)]:
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(255, 255, 255))
-    d.polygon([(x0 + 258, y0 + 78), (x0 + 252, y0 + 52), (x0 + 266, y0 + 54)],
-              fill=(255, 176, 32))
-    # waves
-    for wx in range(x0 + 8, x1 - 20, 30):
-        d.arc([wx, y1 - 24, wx + 26, y1 - 8], 180, 360, fill=(255, 255, 255), width=3)
-    d.rectangle(box, outline=INK, width=2)
-
-
-def draw_city(d, box):
-    """City skyline at dusk with a smoke column."""
-    x0, y0, x1, y1 = box
-    d.rectangle(box, fill=(232, 196, 130))
-    heights = [58, 88, 72, 104, 78, 96, 62]
-    bx = x0 + 6
-    for h in heights:
-        d.rectangle([bx, y1 - h, bx + 30, y1], fill=(52, 44, 52))
-        bx += 38
-    for cx, cy, r in [(x0 + 210, y0 + 36, 20), (x0 + 230, y0 + 18, 24),
-                      (x0 + 254, y0 + 8, 18)]:
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(110, 108, 106))
-    d.rectangle(box, outline=INK, width=2)
-
-
-def draw_flames(d, box):
-    """Small flame motif on dark ground for the Ukraine strip."""
-    x0, y0, x1, y1 = box
-    d.rectangle(box, fill=(28, 26, 34))
-    for fx, fh, col in [(x0 + 20, 46, (255, 176, 32)), (x0 + 52, 66, (235, 94, 40)),
-                        (x0 + 88, 40, (255, 200, 90))]:
-        d.polygon([(fx, y1 - 8), (fx + 14, y1 - 8), (fx + 7, y1 - fh)], fill=col)
-    d.rectangle(box, outline=INK, width=2)
-
-
-def main():
-    img = Image.new("RGB", (W, H), PAPER)
-    d = ImageDraw.Draw(img)
-    m = 34  # outer margin
-
-    # ---- masthead ----
-    d.rectangle([0, 0, W, 118], fill=NAVY)
-    d.text((m, 14), "THE WORLD TODAY", font=font(SERIF_B, 62), fill=(250, 248, 240))
-    d.text((m, 88), "THURSDAY, 26 NOVEMBER 2026  •  WORLD NEWS IN ONE PAGE",
-           font=font(SANS_B, 17), fill=GOLD)
-    d.text((W - m - 118, 92), "No. 330", font=font(SANS, 15), fill=(200, 200, 200))
-
-    # ---- lead story: Ras Tanura ----
-    y = 140
-    y = kicker(d, (m, y), "MIDDLE EAST  •  OIL", font(SANS_B, 16))
-    y += 2
-    y = para(d, (m, y), "HOUTHIS HIT SAUDI'S\nBIGGEST REFINERY",
-             font(SERIF_B, 50), 620, 52)
-    y += 6
-    y = para(d, (m, y),
-             "Smoke over Ras Tanura as Yemen's Houthis claim a strike on the "
-             "kingdom's largest refinery; oil prices jump.",
-             font(SERIF, 21), 620, 27)
-    y += 10
-    lead_img = (m, y, m + 620, y + 160)
-    draw_refinery(d, lead_img)
-    y = lead_img[3] + 8
-    y = para(d, (m, y),
-             "Yemen's Houthis said on Wednesday they had attacked Saudi "
-             "Aramco's Ras Tanura refinery, the kingdom's largest at 550,000 "
-             "barrels a day, beside one of the world's biggest crude export "
-             "terminals. Satellite images showed thick black smoke over the "
-             "complex. The Saudi-led coalition said its air defences "
-             "destroyed four drones over Ras Tanura. Crude prices rallied "
-             "on fears of a supply disruption.",
-             font(SANS, 16), 620, 21)
-    lead_bottom = y
-
-    # ---- right column: Hormuz + Gaza ----
-    rx, rw = 700, 1024 - m - 700
-    y = 140
-    y = kicker(d, (rx, y), "STRAIT OF HORMUZ", font(SANS_B, 15))
-    y = para(d, (rx, y), "Two tankers hit by\nnaval mines",
-             font(SERIF_B, 28), rw, 33)
+# ---------------------------------------------------------------- lead story
+LX, LW = M, 968
+y = 112
+d.text((LX, y), "MIDDLE EAST  —  ENERGY WAR", font=F(SANS_B, 13), fill=RED)
+y += 20
+head = F(SERIF, 29)
+for ln in wrap("HOUTHIS STRIKE SAUDI ARABIA'S BIGGEST REFINERY", head, 600):
+    d.text((LX, y), ln, font=head, fill=INK)
+    y += 34
+y += 2
+body = F(SERIF_R, 14)
+lead_paras = [
+    "Ras Tanura — hit on Wed 25 Nov. The 550,000-barrel-a-day plant sits beside one of the world's largest crude export terminals.",
+    "NASA satellite images show thick black smoke over about 600 sq km. The coalition says it downed 4 drones; a source confirmed the attack.",
+    "Oil prices rallied on supply fears. A day earlier a Houthi drone hit the PIF tower in Riyadh; Saudi jets then struck Hodeidah port.",
+]
+for p in lead_paras:
+    for ln in wrap(p, body, 600):
+        d.text((LX, y), ln, font=body, fill=INK)
+        y += 18
     y += 4
-    draw_tanker(d, (rx, y, rx + rw, y + 104))
-    y += 112
-    y = para(d, (rx, y),
-             "Two oil tankers were struck by naval mines in the Strait of "
-             "Hormuz, the passage carrying a fifth of the world's seaborne oil.",
-             font(SANS, 15), rw, 20)
-    y += 8
-    rule(d, rx, rx + rw, y, 1, GREY)
-    y += 10
-    y = kicker(d, (rx, y), "GAZA", font(SANS_B, 15))
-    y = para(d, (rx, y), "Israel strikes Hamas\nofficial; truce strains",
-             font(SERIF_B, 28), rw, 33)
-    y += 4
-    draw_city(d, (rx, y, rx + rw, y + 96))
-    y += 104
-    y = para(d, (rx, y),
-             "An Israeli strike killed a Hamas official in Gaza, putting the "
-             "fragile ceasefire under its heaviest strain yet.",
-             font(SANS, 15), rw, 20)
 
-    # ---- Ukraine strip ----
-    y = max(lead_bottom, y) + 12
-    rule(d, m, W - m, y, 2)
-    y += 10
-    ux = m
-    draw_flames(d, (ux, y, ux + 120, y + 64))
-    tx = ux + 136
-    y2 = kicker(d, (tx, y), "UKRAINE  •  ENERGY WAR", font(SANS_B, 15))
-    y2 = para(d, (tx, y2), "Kyiv hits Russian refineries; Putin vows retaliation",
-              font(SERIF_B, 24), W - m - tx, 28)
-    y2 = para(d, (tx, y2),
-              "Ukrainian strikes on Russian oil refineries drew a vow of retaliation from Moscow.",
-              font(SANS, 15), W - m - tx, 20)
-    y = y + 64
+# lead illustration: refinery at dusk, smoke plume, flare (drawn)
+IX, IY, IW, IH = 656, 112, 340, 196
+for i in range(IH):
+    t = i / IH
+    r = int(255 - t * 150)
+    g = int(176 - t * 110)
+    b = int(96 - t * 40)
+    d.line([(IX, IY + i), (IX + IW, IY + i)], fill=(r, g, b))
+d.ellipse([IX + 268, IY + 18, IX + 306, IY + 56], fill=(255, 236, 180))
+# ground
+d.rectangle([IX, IY + IH - 26, IX + IW, IY + IH], fill=(38, 30, 26))
+# storage tanks
+for tx, tw in [(8, 46), (62, 40), (108, 52)]:
+    d.rectangle([IX + tx, IY + IH - 66, IX + tx + tw, IY + IH - 26],
+                fill=(52, 44, 40), outline=(20, 16, 14))
+    d.ellipse([IX + tx, IY + IH - 74, IX + tx + tw, IY + IH - 58],
+              fill=(70, 60, 54))
+# distillation towers
+for tx, th in [(176, 96), (206, 122), (238, 84)]:
+    d.rectangle([IX + tx, IY + IH - 26 - th, IX + tx + 16, IY + IH - 26],
+                fill=(44, 38, 34))
+    d.rectangle([IX + tx - 3, IY + IH - 26 - th - 8, IX + tx + 19,
+                 IY + IH - 26 - th], fill=(44, 38, 34))
+# flare stack with flame
+d.rectangle([IX + 292, IY + IH - 26 - 132, IX + 300, IY + IH - 26],
+            fill=(40, 34, 30))
+d.polygon([(IX + 288, IY + IH - 158), (IX + 304, IY + IH - 158),
+           (IX + 296, IY + IH - 128)], fill=(255, 140, 20))
+d.polygon([(IX + 291, IY + IH - 150), (IX + 301, IY + IH - 150),
+           (IX + 296, IY + IH - 132)], fill=(255, 220, 90))
+# smoke plume: cluster of dark puffs rising from the middle tower
+import random
+random.seed(26)
+for cx, cy, cr in [(214, 66, 24), (198, 48, 26), (230, 44, 22),
+                   (182, 34, 20), (242, 30, 16), (208, 76, 18),
+                   (222, 88, 14)]:
+    d.ellipse([IX + cx - cr, IY + cy - cr, IX + cx + cr, IY + cy + cr],
+              fill=(48, 44, 44))
+    d.ellipse([IX + cx - cr + 8, IY + cy - cr + 6, IX + cx + cr - 6,
+               IY + cy + cr - 8], fill=(70, 64, 62))
+d.text((IX, IY + IH + 4), "Ras Tanura, 25 Nov: smoke over the refinery.",
+       font=F(SANS_O, 11), fill=GREY)
 
-    # ---- Also today strip ----
-    y += 14
-    rule(d, m, W - m, y, 2)
-    y += 10
-    d.text((m, y), "ALSO TODAY", font=font(SANS_B, 17), fill=RED)
-    y += 28
-    items = [
-        ("SPACE", "Pakistan's first astronaut heads to China's Tiangong station."),
-        ("INDIA", "Mumbai marks 18 years since the 26/11 attacks; Constitution Day."),
-        ("EGYPT", "Cairo tanker fire kills at least 30 on a highway."),
-        ("CHESS", "Gukesh draws Game 2 of the World Chess Championship."),
-        ("MARKETS", "Wall Street slides as Nvidia leads an AI sell-off."),
-    ]
-    col_w = (W - 2 * m) // 5
-    for i, (tag, txt) in enumerate(items):
-        cx = m + i * col_w
-        d.text((cx, y), tag, font=font(SANS_B, 14), fill=NAVY)
-        para(d, (cx, y + 20), txt, font(SANS, 13), col_w - 14, 17)
-        if i:
-            d.line([(cx - 8, y), (cx - 8, y + 96)], fill=LIGHT, width=2)
+# by the numbers
+rule(330, 1)
+nums = F(SANS_B, 12)
+d.text((W // 2, 336), "550,000 bpd   •   600 sq km of smoke   •   4 drones downed   •   "
+       "Nasdaq −4.6% intraday   •   $122bn Petrobras   •   31 dead in Cairo",
+       font=nums, fill=NAVY, anchor="ma")
+rule(356, 1)
 
-    # ---- footer ----
-    d.rectangle([0, H - 34, W, H], fill=NAVY)
-    d.text((m, H - 27), "THE WORLD TODAY  •  THURSDAY 26 NOVEMBER 2026  •  ALL THE DAY'S NEWS ON ONE PAGE",
-           font=font(SANS_B, 14), fill=(230, 228, 220))
+# ---------------------------------------------------------------- columns
+COLS = [
+    ("CONFLICT & DIPLOMACY", RED, [
+        ("GAZA", "Israel kills Hamas security chief in Gaza strike",
+         "Naeem Abu Nahel dies in a 25 Nov air strike; a day later Col. Mohammad Abuelouf, his wife and two children are killed. The Oct 2025 ceasefire frays."),
+        ("UKRAINE", "Kyiv's drones hit two Russian refineries",
+         "Fires at Syzran and Kuibyshev plants in the Samara region, ~800 km inside Russia, overnight into 25 Nov. Putin vows a response 'inevitably'."),
+        ("LIBYA", "Ukraine sinks Russian warship off Libya",
+         "Zelensky confirms a drone barrage on the ship in the Mediterranean on 25 Nov; two Libyan naval officers die in the attack."),
+        ("UKRAINE", "Russia's own figures: ~500,000 lost in war",
+         "Moscow's data show nearly half a million people lost since the invasion began, reports say on 26 Nov."),
+        ("KOREA", "North Korea expels Swiss diplomat",
+         "Pyongyang orders the envoy out on 26 Nov in a row over sanctions, escalating a rare diplomatic clash."),
+        ("EUROPE", "Poland warns over airspace violations",
+         "Warsaw raises the alarm after renewed incursions and urges NATO to stop Russian missiles before they cross its border."),
+    ]),
+    ("ECONOMY & MARKETS", NAVY, [
+        ("TRADE", "Trump hits 14 partners with new tariffs",
+         "China +20% (45% in total; 40% if the truce ends), EU, Japan, Korea, Taiwan 15%, India 17-25%. Hearing 25 Jan; duties from Feb."),
+        ("WALL STREET", "Nasdaq sinks 4% as AI rout deepens",
+         "The index fell 4.6% intraday on 25 Nov before closing -0.62% at 23,585.80; the Nasdaq 100 briefly fell 20% from its peak."),
+        ("NVIDIA", "Nvidia -3.9% after 31% Monday surge",
+         "Huang's return as CEO lifted shares 31% on 23 Nov; the rally faded fast. Micron -4.6%, AMD -9% on 25 Nov."),
+        ("BRAZIL", "Petrobras unveils $122bn investment plan",
+         "The state oil giant sets out a five-year strategy as Brazil pushes its global energy ambitions, 26 Nov."),
+        ("VENEZUELA", "Caracas reveals $237.5bn public debt",
+         "The government discloses the scale of its borrowing as it prepares a historic economic restructuring."),
+        ("USA", "Consumer confidence at near 2-year high",
+         "Americans grow more upbeat despite persistent inflation, even as tariff fears weigh on Wall Street."),
+    ]),
+    ("SCIENCE & THE WORLD", TEAL, [
+        ("SPACE", "BepiColombo reaches Mercury after 8 years",
+         "The ESA/JAXA probe entered orbit on 21 Nov at 18:24 UTC despite a thruster software glitch; its two orbiters split on 9-10 Dec."),
+        ("SPACE", "Hera shows the asteroid we moved",
+         "ESA releases the first close-ups of Dimorphos on 25 Nov, four years after NASA's DART impact shortened its orbit by 32 minutes."),
+        ("CHINA", "Pakistan's first astronaut heads to Tiangong",
+         "China picks a Pakistani payload specialist for Shenzhou-24 - the first foreign national aboard its space station."),
+        ("EGYPT", "31 killed as tanker fire engulfs Cairo highway",
+         "A fuel tanker crash ignites a massive blaze on a ring road around the capital on 26 Nov, officials say."),
+        ("CHESS", "Gukesh, Sindarov draw again: 1-1",
+         "Game 2 of the world title match in Geneva ends in a 20-move London System draw by repetition on 25 Nov. Game 3 is today."),
+        ("INDIA", "Mumbai marks 18 years since 26/11",
+         "The city remembers the 2008 attacks on their 18th anniversary, as India also unveils a $45bn space economy plan."),
+    ]),
+]
 
-    img.save("entry.png", optimize=True)
+CW = 310
+GX = [M, M + CW + 14, M + 2 * (CW + 14)]
+kick_f = F(SANS_B, 10)
+head_f = F(SANS_B, 12)
+body_f = F(SANS, 11)
+hdr_f = F(SANS_B, 12)
+y0 = 368
+for ci, (title, color, items) in enumerate(COLS):
+    x = GX[ci]
+    d.rectangle([x, y0, x + CW, y0 + 24], fill=color)
+    d.text((x + 8, y0 + 5), title, font=hdr_f, fill=(255, 255, 255))
+    y = y0 + 32
+    for kicker, headline, body in items:
+        d.text((x, y), kicker, font=kick_f, fill=color)
+        y += 14
+        for ln in wrap(headline, head_f, CW):
+            d.text((x, y), ln, font=head_f, fill=INK)
+            y += 15
+        for ln in wrap(body, body_f, CW):
+            d.text((x, y), ln, font=body_f, fill=(52, 50, 46))
+            y += 14
+        y += 9
+        if y > 940:
+            break
 
+# ---------------------------------------------------------------- also today
+rule(884, 1)
+strip = ("Colombia marks 10 years of its peace accord  •  Colombia police free 20 "
+         "supermarket hostages held 17 hours  •  9 miners die in Indonesia gold-mine "
+         "flood  •  Malaysia sues Google for $146m over YouTube  •  Sudan drone "
+         "strikes kill 19 civilians  •  Egypt hails Suez Canal revenue recovery  •  "
+         "Biovac to scale up vaccines with EU loan  •  El Salvador lines up $860m for "
+         "year-end bills  •  Xi's graft probe shakes a Shanghai rising star  •  France "
+         "seeks independence in critical minerals  •  Australia and Solomon Islands "
+         "sign security pact  •  Ethiopia pushes healthcare independence  •  US Army "
+         "hails Iowa explosives blast a success  •  Israeli judges urge dropping "
+         "gravest Netanyahu charges  •  Emirates tops global airline rankings  •  "
+         "Brazil's Wolbachia mosquitoes cut viral infections 68%")
+sy = 892
+d.text((M, sy), "ALSO TODAY", font=F(SANS_B, 11), fill=RED)
+sy += 16
+for ln in wrap(strip, F(SANS, 10), W - 2 * M):
+    d.text((M, sy), ln, font=F(SANS, 10), fill=(52, 50, 46))
+    sy += 13
 
-if __name__ == "__main__":
-    main()
+d.text((W // 2, 994), "Compiled from wire reports, 26 November 2026  •  Illustration drawn for this front page",
+       font=F(SANS_O, 10), fill=GREY, anchor="ma")
+
+img.save("entry.png")
+print("saved entry.png", img.size)
